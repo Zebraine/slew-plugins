@@ -1,0 +1,4 @@
+/target/
+/dist/
+*.wasm
+__pycache__/

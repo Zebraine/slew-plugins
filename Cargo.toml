@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = [
+    "plugins/course/components",
+    "plugins/course",
+    "plugins/display",
+    "plugins/input",
+    "plugins/lumen-io",
+    "plugins/ttl",
+    "plugins/ttl-combinational",
+    "plugins/ttl-sequential",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.101.0"
+license-file = "LICENSE"
+publish = false
+
+[workspace.dependencies]
+slew-plugin-api = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-plugin-sdk = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-core = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-plugin = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-sim = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-file = { git = "https://github.com/Zebraine/Slew.git", rev = "440745c1e4b12533ce0980cb540fa011e46419ca" }
+slew-course = { path = "plugins/course/components" }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+zerocopy = { version = "=0.8.66", features = ["derive"] }
+roxmltree = "=0.21.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"

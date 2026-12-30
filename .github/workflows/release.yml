@@ -1,0 +1,56 @@
+name: Release plugins
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain and Wasm target
+        run: |
+          rustup show
+          rustup target add wasm32-unknown-unknown
+      - name: Build and verify the tagged release
+        run: python3 scripts/build_release.py --out dist --tag "$GITHUB_REF_NAME" --check
+      - name: Rebuild with a fresh target directory and compare all eight assets
+        run: |
+          CARGO_TARGET_DIR="$RUNNER_TEMP/second-target" python3 scripts/build_release.py \
+            --out "$RUNNER_TEMP/second-dist" --tag "$GITHUB_REF_NAME"
+          diff -rq dist "$RUNNER_TEMP/second-dist"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-assets
+          path: |
+            dist/*.wasm
+            dist/slew-plugins.json
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-assets
+          path: dist
+      - name: Publish the verified modules and manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          modules=(dist/*.wasm)
+          test "${#modules[@]}" -eq 7
+          gh release create "$GITHUB_REF_NAME" "${modules[@]}" dist/slew-plugins.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
