@@ -74,12 +74,17 @@ def validate_name(value: str) -> None:
         raise SystemExit(f"Invalid display name {value!r}")
 
 
-def manifest_entry(path: Path, description: dict) -> dict:
+def manifest_entry(path: Path, description: dict, tag: str | None) -> dict:
     name = path.stem
     if description["id"] != f"org.slew.{name}" or description["abi"] != 5:
         raise SystemExit(f"Unexpected Describe identity or ABI for {name}")
     validate_name(description["name"])
     data = path.read_bytes()
+    url = (
+        f"https://github.com/{REPOSITORY}/releases/download/{tag}/{path.name}"
+        if tag
+        else path.name
+    )
     entry = {
         "kind": "wasm",
         "id": description["id"],
@@ -87,7 +92,7 @@ def manifest_entry(path: Path, description: dict) -> dict:
         "name": description["name"],
         "abi": description["abi"],
         "filename": path.name,
-        "url": path.name,
+        "url": url,
         "sha256": hashlib.sha256(data).hexdigest(),
         "size": len(data),
         "min_slew_version": "0.8.0",
@@ -168,7 +173,7 @@ def main() -> None:
             [*host_command("course", "plugin-describe"), *paths], cwd=ROOT
         )
         entries = [
-            manifest_entry(path, json.loads(line))
+            manifest_entry(path, json.loads(line), args.tag)
             for path, line in zip(paths, output.splitlines(), strict=True)
         ]
         if args.check or args.emit_lock:
